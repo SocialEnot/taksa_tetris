@@ -1,0 +1,762 @@
+const canvas = document.getElementById('tetris');
+const context = canvas.getContext('2d');
+context.scale(20, 20);
+
+// ==========================================
+// 1. НАСТРОЙКИ МУЗЫКИ И ЗВУКОВ (положи файлы в папку с игрой)
+// ==========================================
+const DEFAULT_TRACKS = [
+    { title: 'Песня для любимой №1', src: 'track1.mp3' },
+    { title: 'Таксячий вайб №2',     src: 'track2.mp3' }
+];
+
+const SFX_FILES = {
+    move:   'move.mp3',   // Кнопки влево / вправо
+    rotate: 'rotate.mp3', // Кнопка поворота
+    down:   'down.mp3',   // Кнопка вниз
+    drop:   'drop.mp3',   // Приземление таксы
+    clear:  'clear.mp3'   // Сгорание линии
+};
+
+let sfxEnabled = true;
+
+function playSfx(type) {
+    if (!sfxEnabled || !SFX_FILES[type]) return;
+    try {
+        const audio = new Audio(SFX_FILES[type]);
+        audio.volume = 0.6;
+        audio.play().catch(() => {});
+    } catch (e) {}
+}
+
+// ==========================================
+// 2. ЛОГИКА IPOD CLASSIC 7 ПЛЕЕРА
+// ==========================================
+const ipodPlayer = document.getElementById('ipod-player');
+const ipodTrackTitle = document.getElementById('ipod-track-title');
+const ipodPlayPauseBtn = document.getElementById('ipod-play-pause');
+const ipodDropdown = document.getElementById('ipod-dropdown');
+const ipodPlaylistEl = document.getElementById('ipod-playlist');
+const ipodArrow = document.getElementById('ipod-arrow');
+
+let playlist = [...DEFAULT_TRACKS];
+let currentTrackIndex = 0;
+let isPlayingMusic = false;
+const bgMusic = new Audio();
+
+function renderPlaylist() {
+    ipodPlaylistEl.innerHTML = '';
+    playlist.forEach((track, index) => {
+        const li = document.createElement('li');
+        li.textContent = track.title;
+        if (index === currentTrackIndex) {
+            li.classList.add('active');
+        }
+        li.addEventListener('click', () => {
+            loadAndPlayTrack(index);
+            ipodDropdown.classList.add('hidden');
+            ipodArrow.textContent = '▼';
+        });
+        ipodPlaylistEl.appendChild(li);
+    });
+    if (playlist[currentTrackIndex]) {
+        ipodTrackTitle.textContent = playlist[currentTrackIndex].title;
+    }
+}
+
+function loadAndPlayTrack(index) {
+    if (playlist.length === 0) return;
+    currentTrackIndex = (index + playlist.length) % playlist.length;
+    bgMusic.src = playlist[currentTrackIndex].src;
+    bgMusic.play().then(() => {
+        isPlayingMusic = true;
+        ipodPlayPauseBtn.textContent = '⏸';
+    }).catch(() => {
+        isPlayingMusic = false;
+        ipodPlayPauseBtn.textContent = '▶';
+    });
+    renderPlaylist();
+}
+
+bgMusic.addEventListener('ended', () => {
+    loadAndPlayTrack(currentTrackIndex + 1);
+});
+
+ipodPlayPauseBtn.addEventListener('click', () => {
+    if (playlist.length === 0) return;
+    if (!bgMusic.src) {
+        loadAndPlayTrack(currentTrackIndex);
+        return;
+    }
+    if (isPlayingMusic) {
+        bgMusic.pause();
+        isPlayingMusic = false;
+        ipodPlayPauseBtn.textContent = '▶';
+    } else {
+        bgMusic.play();
+        isPlayingMusic = true;
+        ipodPlayPauseBtn.textContent = '⏸';
+    }
+});
+
+document.getElementById('ipod-prev').addEventListener('click', () => {
+    loadAndPlayTrack(currentTrackIndex - 1);
+});
+
+document.getElementById('ipod-next').addEventListener('click', () => {
+    loadAndPlayTrack(currentTrackIndex + 1);
+});
+
+document.getElementById('ipod-list-toggle').addEventListener('click', () => {
+    const isHidden = ipodDropdown.classList.toggle('hidden');
+    ipodArrow.textContent = isHidden ? '▼' : '▲';
+});
+
+document.getElementById('ipod-file-input').addEventListener('change', (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
+
+    const firstNewIndex = playlist.length;
+    files.forEach(file => {
+        const cleanName = file.name.replace(/\.[^/.]+$/, '');
+        const fileUrl = URL.createObjectURL(file);
+        playlist.push({ title: cleanName, src: fileUrl });
+    });
+
+    loadAndPlayTrack(firstNewIndex);
+});
+
+renderPlaylist();
+
+// ==========================================
+// 3. МЕНЮ И УРОВНИ СЛОЖНОСТИ
+// ==========================================
+const mainMenu = document.getElementById('main-menu');
+const menuStartStep = document.getElementById('menu-start-step');
+const menuLevelsStep = document.getElementById('menu-levels-step');
+const gameScreen = document.getElementById('game-screen');
+
+const scoreElement = document.getElementById('score');
+const bestScoreElement = document.getElementById('best-score');
+const currentLevelNameElement = document.getElementById('current-level-name');
+
+const LEVELS = {
+    easy: { name: 'Изи бриджи', speed: 800, storageKey: 'taksa_best_easy' },
+    calm: { name: 'Спокойность', speed: 500, storageKey: 'taksa_best_calm' },
+    hard: { name: 'Сложность',   speed: 280, storageKey: 'taksa_best_hard' }
+};
+
+let currentLevelKey = 'easy';
+let isGameRunning = false;
+let dropCounter = 0;
+let dropInterval = 800;
+let lastTime = 0;
+
+function refreshMenuBestScores() {
+    document.getElementById('best-easy').innerText = localStorage.getItem(LEVELS.easy.storageKey) || 0;
+    document.getElementById('best-calm').innerText = localStorage.getItem(LEVELS.calm.storageKey) || 0;
+    document.getElementById('best-hard').innerText = localStorage.getItem(LEVELS.hard.storageKey) || 0;
+}
+refreshMenuBestScores();
+
+document.getElementById('btn-play').addEventListener('click', () => {
+    menuStartStep.classList.add('hidden');
+    menuLevelsStep.classList.remove('hidden');
+    ipodPlayer.classList.remove('hidden');
+    refreshMenuBestScores();
+});
+
+document.getElementById('btn-back-menu').addEventListener('click', () => {
+    menuLevelsStep.classList.add('hidden');
+    menuStartStep.classList.remove('hidden');
+    ipodPlayer.classList.add('hidden');
+    ipodDropdown.classList.add('hidden');
+});
+
+document.getElementById('btn-to-menu').addEventListener('click', () => {
+    isGameRunning = false;
+    gameScreen.classList.add('hidden');
+    mainMenu.classList.remove('hidden');
+    menuLevelsStep.classList.remove('hidden');
+    menuStartStep.classList.add('hidden');
+    refreshMenuBestScores();
+});
+
+document.getElementById('btn-sfx-toggle').addEventListener('click', (e) => {
+    sfxEnabled = !sfxEnabled;
+    e.target.innerText = sfxEnabled ? '🔊 Звук' : '🔇 Без зв.';
+});
+
+document.querySelectorAll('.level-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        startGame(btn.getAttribute('data-level'));
+    });
+});
+
+function startGame(levelKey) {
+    currentLevelKey = levelKey;
+    const lvl = LEVELS[levelKey];
+    
+    dropInterval = lvl.speed;
+    currentLevelNameElement.innerText = lvl.name;
+    bestScoreElement.innerText = localStorage.getItem(lvl.storageKey) || 0;
+
+    arena.forEach(row => row.fill(0));
+    pieceBag = new Array();
+    player.score = 0;
+    scoreElement.innerText = 0;
+    
+    mainMenu.classList.add('hidden');
+    ipodDropdown.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+
+    playerReset();
+    dropCounter = 0;
+    lastTime = performance.now();
+    isGameRunning = true;
+}
+
+// ==========================================
+// 4. ОТРИСОВКА ТАКС И ЛОГИКА ТЕТРИСА
+// ==========================================
+const colors = [
+    null,
+    '#b84d22', '#e8c99b', '#2e2927', '#5e3824', '#7c7f85', '#d98e32', '#a33f1b'
+];
+
+const spriteRegions = {
+    'I': { x: 0.04, y: 0.02, w: 0.18, h: 0.48 },
+    'O': { x: 0.23, y: 0.10, w: 0.25, h: 0.34 },
+    'T': { x: 0.49, y: 0.06, w: 0.24, h: 0.39 },
+    'L': { x: 0.73, y: 0.06, w: 0.25, h: 0.39 },
+    'J': { x: 0.04, y: 0.53, w: 0.26, h: 0.37 },
+    'Z': { x: 0.35, y: 0.54, w: 0.27, h: 0.37 },
+    'S': { x: 0.65, y: 0.54, w: 0.32, h: 0.36 }
+};
+
+const cutSprites = {};
+let spritesLoaded = false;
+
+function cleanAndTrimSprite(sourceCanvas) {
+    const w = sourceCanvas.width;
+    const h = sourceCanvas.height;
+    const ctx = sourceCanvas.getContext('2d');
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+
+    function isOuterBackground(idx) {
+        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+        return r > 195 && g > 195 && b > 195;
+    }
+
+    const visited = new Uint8Array(w * h);
+    const stack = new Array();
+
+    for (let x = 0; x < w; x++) {
+        stack.push(x, 0);
+        stack.push(x, h - 1);
+    }
+    for (let y = 0; y < h; y++) {
+        stack.push(0, y);
+        stack.push(w - 1, y);
+    }
+
+    while (stack.length > 0) {
+        const y = stack.pop();
+        const x = stack.pop();
+        if (x < 0 || x >= w || y < 0 || y >= h) continue;
+
+        const pos = y * w + x;
+        if (visited[pos]) continue;
+        visited[pos] = 1;
+
+        const idx = pos * 4;
+        if (isOuterBackground(idx)) {
+            data[idx + 3] = 0;
+            stack.push(x + 1, y);
+            stack.push(x - 1, y);
+            stack.push(x, y + 1);
+            stack.push(x, y - 1);
+        }
+    }
+
+    for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] > 0) {
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            if (r > 220 && g > 220 && b > 215 && Math.abs(r - b) < 20) {
+                data[i + 3] = 0;
+            }
+        }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+
+    let minX = w, minY = h, maxX = 0, maxY = 0;
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            if (data[(y * w + x) * 4 + 3] > 0) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+    }
+
+    const trimW = Math.max(1, maxX - minX + 1);
+    const trimH = Math.max(1, maxY - minY + 1);
+    const trimmedCanvas = document.createElement('canvas');
+    trimmedCanvas.width = trimW;
+    trimmedCanvas.height = trimH;
+    trimmedCanvas.getContext('2d').drawImage(
+        sourceCanvas, minX, minY, trimW, trimH, 0, 0, trimW, trimH
+    );
+
+    return trimmedCanvas;
+}
+
+const spriteSheet = new Image();
+spriteSheet.src = 'taksy.png';
+spriteSheet.onload = function() {
+    const sw = spriteSheet.width;
+    const sh = spriteSheet.height;
+
+    for (const type in spriteRegions) {
+        const reg = spriteRegions[type];
+        const tempCanvas = document.createElement('canvas');
+        const cw = Math.floor(reg.w * sw);
+        const ch = Math.floor(reg.h * sh);
+        tempCanvas.width = cw;
+        tempCanvas.height = ch;
+
+        tempCanvas.getContext('2d').drawImage(
+            spriteSheet,
+            Math.floor(reg.x * sw), Math.floor(reg.y * sh), cw, ch,
+            0, 0, cw, ch
+        );
+
+        cutSprites[type] = cleanAndTrimSprite(tempCanvas);
+    }
+
+    const zOrig = cutSprites['Z'];
+    const zFixed = document.createElement('canvas');
+    const shift = Math.floor(zOrig.width * 0.25);
+    zFixed.width = zOrig.width + shift;
+    zFixed.height = zOrig.height;
+    const zCtx = zFixed.getContext('2d');
+
+    const zTemp = document.createElement('canvas');
+    zTemp.width = zOrig.width;
+    zTemp.height = zOrig.height;
+    const tCtx = zTemp.getContext('2d');
+    tCtx.translate(zOrig.width, 0);
+    tCtx.scale(-1, 1);
+    tCtx.drawImage(zOrig, 0, 0);
+
+    for (let y = 0; y < zOrig.height; y++) {
+        const progress = y / zOrig.height;
+        const bend = progress > 0.45 ? ((progress - 0.45) / 0.55) : 0;
+        const offsetX = Math.round(shift * (1 - bend));
+        zCtx.drawImage(zTemp, 0, y, zOrig.width, 1, offsetX, y, zOrig.width, 1);
+    }
+
+    cutSprites['Z'] = zFixed;
+    spritesLoaded = true;
+};
+
+function createMatrix(w, h) {
+    const matrix = new Array();
+    while (h--) {
+        matrix.push(new Array(w).fill(0));
+    }
+    return matrix;
+}
+
+function createPiece(type) {
+    if (type === 'I') {
+        return new Array(
+            new Array(0, 1, 0, 0),
+            new Array(0, 1, 0, 0),
+            new Array(0, 1, 0, 0),
+            new Array(0, 1, 0, 0)
+        );
+    } else if (type === 'O') {
+        return new Array(
+            new Array(2, 2),
+            new Array(2, 2)
+        );
+    } else if (type === 'T') {
+        return new Array(
+            new Array(3, 3, 3),
+            new Array(0, 3, 0),
+            new Array(0, 0, 0)
+        );
+    } else if (type === 'L') {
+        return new Array(
+            new Array(0, 4, 0),
+            new Array(0, 4, 0),
+            new Array(0, 4, 4)
+        );
+    } else if (type === 'J') {
+        return new Array(
+            new Array(0, 5, 0),
+            new Array(0, 5, 0),
+            new Array(5, 5, 0)
+        );
+    } else if (type === 'Z') {
+        return new Array(
+            new Array(0, 6, 6),
+            new Array(6, 6, 0),
+            new Array(0, 0, 0)
+        );
+    } else if (type === 'S') {
+        return new Array(
+            new Array(7, 7, 0),
+            new Array(0, 7, 7),
+            new Array(0, 0, 0)
+        );
+    }
+}
+
+function drawArenaBlocks(matrix) {
+    matrix.forEach((row, y) => {
+        row.forEach((value, x) => {
+            if (value !== 0) {
+                context.fillStyle = colors[value];
+                context.fillRect(x, y, 1, 1);
+
+                context.strokeStyle = '#1c1510';
+                context.lineWidth = 0.08;
+                context.strokeRect(x, y, 1, 1);
+
+                context.fillStyle = 'rgba(255, 255, 255, 0.22)';
+                context.fillRect(x + 0.35, y + 0.45, 0.3, 0.25);
+                context.fillRect(x + 0.25, y + 0.28, 0.12, 0.12);
+                context.fillRect(x + 0.44, y + 0.22, 0.12, 0.12);
+                context.fillRect(x + 0.63, y + 0.28, 0.12, 0.12);
+            }
+        });
+    });
+}
+
+function getGhostY() {
+    let ghostY = player.pos.y;
+    while (!collide(arena, { matrix: player.matrix, pos: { x: player.pos.x, y: ghostY + 1 } })) {
+        ghostY++;
+    }
+    return ghostY;
+}
+
+function drawGhostPiece() {
+    const ghostY = getGhostY();
+    player.matrix.forEach((row, y) => {
+        row.forEach((value, x) => {
+            if (value !== 0) {
+                context.fillStyle = 'rgba(255, 255, 255, 0.08)';
+                context.fillRect(x + player.pos.x, y + ghostY, 1, 1);
+
+                context.strokeStyle = 'rgba(230, 154, 83, 0.45)';
+                context.lineWidth = 0.06;
+                context.strokeRect(x + player.pos.x + 0.03, y + ghostY + 0.03, 0.94, 0.94);
+            }
+        });
+    });
+}
+
+function drawActiveDachshund() {
+    if (!spritesLoaded || !cutSprites[player.type]) {
+        drawArenaBlocks(player.matrix);
+        return;
+    }
+
+    const sprite = cutSprites[player.type];
+
+    let minX = 99, maxX = -1, minY = 99, maxY = -1;
+    player.matrix.forEach((row, y) => {
+        row.forEach((val, x) => {
+            if (val !== 0) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        });
+    });
+
+    const boxW = (maxX - minX + 1);
+    const boxH = (maxY - minY + 1);
+    const centerX = player.pos.x + minX + boxW / 2;
+    const centerY = player.pos.y + minY + boxH / 2;
+
+    const isRotatedSideways = (player.rotation % 2 !== 0);
+    const drawW = isRotatedSideways ? boxH : boxW;
+    const drawH = isRotatedSideways ? boxW : boxH;
+
+    context.save();
+    context.translate(centerX, centerY);
+    context.rotate((player.rotation * Math.PI) / 2);
+    context.drawImage(sprite, -drawW / 2, -drawH / 2, drawW, drawH);
+    context.restore();
+}
+
+function draw() {
+    context.fillStyle = '#1c1510';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+
+    drawArenaBlocks(arena);
+    drawGhostPiece();
+    drawActiveDachshund();
+}
+
+function collide(arena, player) {
+    const [m, o] = [player.matrix, player.pos];
+    for (let y = 0; y < m.length; ++y) {
+        for (let x = 0; x < m[y].length; ++x) {
+            if (m[y][x] !== 0 &&
+               (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+function merge(arena, player) {
+    player.matrix.forEach((row, y) => {
+        row.forEach((value, x) => {
+            if (value !== 0) {
+                arena[y + player.pos.y][x + player.pos.x] = value;
+            }
+        });
+    });
+}
+
+function arenaSweep() {
+    let rowCount = 1;
+    let clearedAny = false;
+    outer: for (let y = arena.length - 1; y > 0; --y) {
+        for (let x = 0; x < arena[y].length; ++x) {
+            if (arena[y][x] === 0) {
+                continue outer;
+            }
+        }
+        const splicedRows = arena.splice(y, 1);
+        const row = splicedRows[0].fill(0);
+        arena.unshift(row);
+        ++y;
+
+        player.score += rowCount * 10;
+        rowCount *= 2;
+        clearedAny = true;
+    }
+    if (clearedAny) {
+        playSfx('clear');
+    }
+    updateScore();
+}
+
+function rotate(matrix, dir) {
+    for (let y = 0; y < matrix.length; ++y) {
+        for (let x = 0; x < y; ++x) {
+            [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
+        }
+    }
+    if (dir > 0) {
+        matrix.forEach(row => row.reverse());
+    } else {
+        matrix.reverse();
+    }
+}
+
+function playerDrop(isManual = false) {
+    if (!isGameRunning) return;
+    player.pos.y++;
+    if (collide(arena, player)) {
+        player.pos.y--;
+        merge(arena, player);
+        playSfx('drop');
+        playerReset();
+        arenaSweep();
+    } else if (isManual) {
+        playSfx('down');
+    }
+    dropCounter = 0;
+}
+
+function playerMove(dir) {
+    if (!isGameRunning) return;
+    player.pos.x += dir;
+    if (collide(arena, player)) {
+        player.pos.x -= dir;
+    } else {
+        playSfx('move');
+    }
+}
+
+function playerRotate(dir) {
+    if (!isGameRunning) return;
+    const pos = player.pos.x;
+    let offset = 1;
+    rotate(player.matrix, dir);
+    while (collide(arena, player)) {
+        player.pos.x += offset;
+        offset = -(offset + (offset > 0 ? 1 : -1));
+        if (offset > player.matrix[0].length) {
+            rotate(player.matrix, -dir);
+            player.pos.x = pos;
+            return;
+        }
+    }
+    player.rotation = (player.rotation + dir + 4) % 4;
+    playSfx('rotate');
+}
+
+let pieceBag = new Array();
+
+function getNextPieceType() {
+    if (pieceBag.length === 0) {
+        pieceBag = new Array('I', 'L', 'J', 'O', 'Z', 'S', 'T');
+        for (let i = pieceBag.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const temp = pieceBag[i];
+            pieceBag[i] = pieceBag[j];
+            pieceBag[j] = temp;
+        }
+    }
+    return pieceBag.pop();
+}
+
+function playerReset() {
+    const type = getNextPieceType();
+    player.type = type;
+    player.rotation = 0;
+    player.matrix = createPiece(type);
+    player.pos.y = 0;
+    player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
+    
+    if (collide(arena, player)) {
+        arena.forEach(row => row.fill(0));
+        pieceBag = new Array();
+        player.score = 0;
+        updateScore();
+    }
+}
+
+function updateScore() {
+    scoreElement.innerText = player.score;
+    const storageKey = LEVELS[currentLevelKey].storageKey;
+    const savedBest = Number(localStorage.getItem(storageKey) || 0);
+    
+    if (player.score > savedBest) {
+        localStorage.setItem(storageKey, player.score);
+        bestScoreElement.innerText = player.score;
+    }
+}
+
+function update(time = 0) {
+    const deltaTime = time - lastTime;
+    lastTime = time;
+
+    if (isGameRunning) {
+        dropCounter += deltaTime;
+        if (dropCounter > dropInterval) {
+            playerDrop(false);
+        }
+        draw();
+    }
+    requestAnimationFrame(update);
+}
+
+const arena = createMatrix(12, 20);
+const player = {
+    pos: {x: 0, y: 0},
+    matrix: null,
+    type: 'I',
+    rotation: 0,
+    score: 0,
+};
+
+document.addEventListener('keydown', event => {
+    if (!isGameRunning) return;
+    if (event.keyCode === 37) playerMove(-1);
+    else if (event.keyCode === 39) playerMove(1);
+    else if (event.keyCode === 40) playerDrop(true);
+    else if (event.keyCode === 38) playerRotate(1);
+});
+
+document.getElementById('btn-left').addEventListener('click', () => playerMove(-1));
+document.getElementById('btn-right').addEventListener('click', () => playerMove(1));
+document.getElementById('btn-down').addEventListener('click', () => playerDrop(true));
+document.getElementById('btn-rotate').addEventListener('click', () => playerRotate(1));
+
+// ==========================================
+// 5. СВАЙПЫ И ТАПЫ ПО ЭКРАНУ ДЛЯ IPHONE
+// ==========================================
+let touchStartX = 0;
+let touchStartY = 0;
+let touchLastX = 0;
+let touchLastY = 0;
+let touchStartTime = 0;
+let hasMovedHorizontally = false;
+
+canvas.addEventListener('touchstart', event => {
+    if (!isGameRunning) return;
+    event.preventDefault();
+
+    const touch = event.touches[0];
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
+    touchLastX = touch.clientX;
+    touchLastY = touch.clientY;
+    touchStartTime = Date.now();
+    hasMovedHorizontally = false;
+}, { passive: false });
+
+canvas.addEventListener('touchmove', event => {
+    if (!isGameRunning) return;
+    event.preventDefault();
+
+    const touch = event.touches[0];
+    const diffX = touch.clientX - touchLastX;
+    const diffY = touch.clientY - touchLastY;
+
+    if (Math.abs(diffX) > 22) {
+        playerMove(diffX > 0 ? 1 : -1);
+        touchLastX = touch.clientX;
+        hasMovedHorizontally = true;
+    }
+
+    if (diffY > 26) {
+        playerDrop(true);
+        touchLastY = touch.clientY;
+    }
+}, { passive: false });
+
+canvas.addEventListener('touchend', event => {
+    if (!isGameRunning) return;
+    event.preventDefault();
+
+    const touch = event.changedTouches[0];
+    const totalDiffX = touch.clientX - touchStartX;
+    const totalDiffY = touch.clientY - touchStartY;
+    const duration = Date.now() - touchStartTime;
+
+    if (Math.abs(totalDiffX) < 12 && Math.abs(totalDiffY) < 12 && duration < 250) {
+        playerRotate(1);
+        return;
+    }
+
+    if (!hasMovedHorizontally && totalDiffY > 75 && duration < 220) {
+        while (!collide(arena, player)) {
+            player.pos.y++;
+        }
+        player.pos.y--;
+        merge(arena, player);
+        playSfx('drop');
+        playerReset();
+        arenaSweep();
+        dropCounter = 0;
+    }
+}, { passive: false });
+
+update();

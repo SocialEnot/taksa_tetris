@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ТаксоТетрис">
+    <link rel="apple-touch-icon" href="icon.png">
+    
+    <title>ТаксоТетрис</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- СКВОЗНОЙ ПЛЕЕР В СТИЛЕ IPOD CLASSIC 7 (скрыт на 1-м экране, виден на уровнях и в игре) -->
+        <div id="ipod-player" class="ipod-bar hidden">
+            <div class="ipod-main-row">
+                <button id="ipod-list-toggle" class="ipod-btn ipod-title-btn" title="Список треков">
+                    <span class="ipod-icon">🎵</span>
+                    <span id="ipod-track-title" class="ipod-track-name">Выбери трек</span>
+                    <span id="ipod-arrow" class="ipod-arrow">▼</span>
+                </button>
+
+                <div class="ipod-controls">
+                    <button id="ipod-prev" class="ipod-btn">⏮</button>
+                    <button id="ipod-play-pause" class="ipod-btn">▶</button>
+                    <button id="ipod-next" class="ipod-btn">⏭</button>
+                    <label for="ipod-file-input" class="ipod-btn ipod-add-btn" title="Добавить из Файлов iPhone">+</label>
+                    <input type="file" id="ipod-file-input" accept="audio/*" multiple class="hidden">
+                </div>
+            </div>
+
+            <!-- Выпадающий список треков в стиле iPod OS -->
+            <div id="ipod-dropdown" class="ipod-dropdown hidden">
+                <div class="ipod-dropdown-header">Music</div>
+                <ul id="ipod-playlist" class="ipod-playlist"></ul>
+            </div>
+        </div>
+
+        <!-- ГЛАВНОЕ МЕНЮ -->
+        <div id="main-menu" class="menu-screen">
+            <h1>ТАКСО-ТЕТРИС</h1>
+            <p class="subtitle">Собрано вайбкодом и матом, но для тебя, да да, для тебя любимая ❤️</p>
+
+            <!-- Экран 1: Кнопка Играть -->
+            <div id="menu-start-step" class="menu-step">
+                <button id="btn-play" class="menu-btn primary-btn">ИГРАТЬ</button>
+            </div>
+
+            <!-- Экран 2: Выбор уровня сложности -->
+            <div id="menu-levels-step" class="menu-step hidden">
+                <h2>Выбери режим:</h2>
+                
+                <button class="menu-btn level-btn" data-level="easy">
+                    <span class="lvl-title">Изи бриджи</span>
+                    <span class="lvl-best">Рекорд: <b id="best-easy">0</b></span>
+                </button>
+
+                <button class="menu-btn level-btn" data-level="calm">
+                    <span class="lvl-title">Спокойность</span>
+                    <span class="lvl-best">Рекорд: <b id="best-calm">0</b></span>
+                </button>
+
+                <button class="menu-btn level-btn" data-level="hard">
+                    <span class="lvl-title">Сложность</span>
+                    <span class="lvl-best">Рекорд: <b id="best-hard">0</b></span>
+                </button>
+
+                <button id="btn-back-menu" class="menu-btn back-btn">← Назад</button>
+            </div>
+        </div>
+
+        <!-- ИГРОВОЙ ЭКРАН -->
+        <div id="game-screen" class="game-container hidden">
+            <div class="header">
+                <div class="top-bar">
+                    <button id="btn-to-menu" class="small-btn">☰ Меню</button>
+                    <button id="btn-sfx-toggle" class="small-btn" title="Звуки кнопок">🔊 Звук</button>
+                    <span id="current-level-name" class="level-badge">Изи бриджи</span>
+                </div>
+                <div class="scores">
+                    <span>Счёт: <b id="score">0</b></span>
+                    <span>Рекорд: <b id="best-score">0</b></span>
+                </div>
+            </div>
+
+            <canvas id="tetris" width="240" height="400"></canvas>
+
+            <div class="controls">
+                <button id="btn-left">◀</button>
+                <button id="btn-rotate">↻</button>
+                <button id="btn-down">▼</button>
+                <button id="btn-right">▶</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
