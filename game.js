@@ -11,23 +11,42 @@ const DEFAULT_TRACKS = [
 ];
 
 const SFX_FILES = {
-    move:   'move.mp3',   // Кнопки влево / вправо
-    rotate: 'rotate.mp3', // Кнопка поворота
-    down:   'down.mp3',   // Кнопка вниз
-    drop:   'drop.mp3',   // Приземление таксы
-    clear:  'clear.mp3'   // Сгорание линии
+    move:   'move.mp3',
+    rotate: 'rotate.mp3',
+    down:   'down.mp3',
+    drop:   'drop.mp3',
+    clear:  'clear.mp3'
 };
 
 let sfxEnabled = true;
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const sfxBuffers = {};
+
+// Предзагружаем все звуки в оперативную память при старте
+for (const key in SFX_FILES) {
+    fetch(SFX_FILES[key])
+        .then(res => res.arrayBuffer())
+        .then(data => audioCtx.decodeAudioData(data))
+        .then(buffer => { sfxBuffers[key] = buffer; })
+        .catch(() => {});
+}
 
 function playSfx(type) {
-    if (!sfxEnabled || !SFX_FILES[type]) return;
-    try {
-        const audio = new Audio(SFX_FILES[type]);
-        audio.volume = 0.6;
-        audio.play().catch(() => {});
-    } catch (e) {}
+    if (!sfxEnabled || !sfxBuffers[type]) return;
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+    const source = audioCtx.createBufferSource();
+    source.buffer = sfxBuffers[type];
+
+    const gainNode = audioCtx.createGain();
+    gainNode.gain.value = 0.6;
+
+    source.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    source.start(0);
 }
+
 
 // ==========================================
 // 2. ЛОГИКА IPOD CLASSIC 7 ПЛЕЕРА
@@ -654,7 +673,7 @@ function updateScore() {
 }
 
 function update(time = 0) {
-    const deltaTime = time - lastTime;
+    const deltaTime = Math.min(time - lastTime, 100);
     lastTime = time;
 
     if (isGameRunning) {
@@ -758,5 +777,9 @@ canvas.addEventListener('touchend', event => {
         dropCounter = 0;
     }
 }, { passive: false });
+
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 
 update();
