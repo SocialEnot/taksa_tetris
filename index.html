@@ -3,19 +3,43 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    
+
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="ТаксоТетрис">
     <link rel="apple-touch-icon" href="icon.png">
-    
+    <link rel="icon" type="image/png" href="icon.png">
+
     <title>ТаксоТетрис</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- ОВЕРЛЕЙ ВИЗУАЛЬНОЙ НОВЕЛЛЫ (первый запуск / мануал) -->
+    <div id="vn-overlay" class="vn-overlay hidden">
+        <div class="vn-container">
+            <div class="vn-portrait-box">
+                <canvas id="vn-portrait" width="180" height="180"></canvas>
+            </div>
+            <div class="vn-dialog-box">
+                <div class="vn-name-tag">Новогодняя Такса 🎄</div>
+                <p id="vn-text" class="vn-text"></p>
+                <div class="vn-footer">
+                    <span id="vn-step-indicator" class="vn-step">1 / 6</span>
+                    <button id="vn-next-btn" class="vn-btn">Дальше ▶</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ВСПЛЫВАЮЩАЯ РЕАКЦИЯ ТАКСЫ ВО ВРЕМЯ ИГРЫ -->
+    <div id="game-toast" class="game-toast hidden">
+        <canvas id="toast-portrait" width="56" height="56"></canvas>
+        <div id="toast-text" class="toast-text">Новый рекорд! Гав!</div>
+    </div>
+
     <div class="app-wrapper">
-        <!-- СКВОЗНОЙ ПЛЕЕР В СТИЛЕ IPOD CLASSIC 7 (скрыт на 1-м экране, виден на уровнях и в игре) -->
+        <!-- СКВОЗНОЙ ПЛЕЕР -->
         <div id="ipod-player" class="ipod-bar hidden">
             <div class="ipod-main-row">
                 <button id="ipod-list-toggle" class="ipod-btn ipod-title-btn" title="Список треков">
@@ -33,9 +57,8 @@
                 </div>
             </div>
 
-            <!-- Выпадающий список треков в стиле iPod OS -->
             <div id="ipod-dropdown" class="ipod-dropdown hidden">
-                <div class="ipod-dropdown-header">Music</div>
+                <div class="ipod-dropdown-header">ПЛЕЙЛИСТ</div>
                 <ul id="ipod-playlist" class="ipod-playlist"></ul>
             </div>
         </div>
@@ -45,15 +68,14 @@
             <h1>ТАКСО-ТЕТРИС</h1>
             <p class="subtitle">Собрано вайбкодом и матом, но для тебя, да да, для тебя любимая ❤️</p>
 
-            <!-- Экран 1: Кнопка Играть -->
             <div id="menu-start-step" class="menu-step">
                 <button id="btn-play" class="menu-btn primary-btn">ИГРАТЬ</button>
+                <button id="btn-open-vn" class="menu-btn back-btn">🎄 Новогоднее послание</button>
             </div>
 
-            <!-- Экран 2: Выбор уровня сложности -->
             <div id="menu-levels-step" class="menu-step hidden">
                 <h2>Выбери режим:</h2>
-                
+
                 <button class="menu-btn level-btn" data-level="easy">
                     <span class="lvl-title">Изи бриджи</span>
                     <span class="lvl-best">Рекорд: <b id="best-easy">0</b></span>
@@ -98,6 +120,6 @@
         </div>
     </div>
 
-    <script src="game.js"></script>
+    <script src="game.js?v=2"></script>
 </body>
 </html>

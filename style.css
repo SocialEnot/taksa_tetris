@@ -31,16 +31,16 @@ body {
     gap: 8px;
 }
 
-/* СТИЛЬ IPOD CLASSIC 7 */
+/* ПЛЕЕР В ЕДИНОМ СТИЛЕ ТАКСО-ТЕТРИСА */
 .ipod-bar {
     width: 100%;
     position: relative;
-    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-    background: linear-gradient(180deg, #f7f8fa 0%, #dcdde0 100%);
-    border: 2px solid #8e9094;
-    border-radius: 10px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.45), inset 0 1px 0 #ffffff;
-    color: #1c1c1e;
+    font-family: 'Courier New', Courier, monospace;
+    background-color: #36291e;
+    border: 3px solid #8c5828;
+    border-radius: 12px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+    color: #f4e8d8;
     z-index: 50;
 }
 
@@ -48,27 +48,32 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 5px 8px;
+    padding: 6px 8px;
     gap: 6px;
 }
 
 .ipod-btn {
-    background: linear-gradient(180deg, #ffffff 0%, #e1e2e6 100%);
-    border: 1px solid #a1a3a8;
-    border-radius: 6px;
-    color: #1c1c1e;
+    background-color: #4a3829;
+    border: none;
+    border-bottom: 3px solid #2b2017;
+    border-radius: 8px;
+    color: #f4e8d8;
+    font-family: inherit;
     font-size: 13px;
-    font-weight: 600;
-    padding: 5px 8px;
+    font-weight: bold;
+    padding: 6px 8px;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     touch-action: manipulation;
+    transition: transform 0.05s;
 }
 
 .ipod-btn:active {
-    background: #c8cacc;
+    transform: translateY(2px);
+    border-bottom-width: 1px;
+    background-color: #5c4634;
 }
 
 .ipod-title-btn {
@@ -76,8 +81,9 @@ body {
     min-width: 0;
     justify-content: space-between;
     gap: 5px;
-    background: linear-gradient(180deg, #eef6fc 0%, #d5e6f5 100%);
-    border-color: #7da5c9;
+    background-color: #2b2118;
+    border: 1px solid #5c4734;
+    border-bottom: 3px solid #1c1510;
 }
 
 .ipod-track-name {
@@ -85,13 +91,13 @@ body {
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: 12px;
-    font-weight: 700;
-    color: #0b253c;
+    font-weight: bold;
+    color: #e69a53;
 }
 
 .ipod-arrow {
     font-size: 10px;
-    color: #366996;
+    color: #cbb69d;
 }
 
 .ipod-controls {
@@ -101,35 +107,40 @@ body {
 }
 
 .ipod-add-btn {
-    background: linear-gradient(180deg, #4ba3f7 0%, #1d6ec9 100%);
-    border-color: #155399;
+    background-color: #c8742b;
+    border-bottom: 3px solid #8a4b15;
     color: #ffffff;
     font-size: 15px;
-    padding: 3px 9px;
+    padding: 4px 9px;
 }
 
-/* Выпадающий список iPod Classic OS */
+.ipod-add-btn:active {
+    background-color: #b0621e;
+}
+
+/* Выпадающий список треков */
 .ipod-dropdown {
     position: absolute;
-    top: calc(100% + 4px);
+    top: calc(100% + 6px);
     left: 0;
     width: 100%;
-    background: #ffffff;
-    border: 2px solid #7d7f82;
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+    background-color: #2b2118;
+    border: 3px solid #8c5828;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75);
     overflow: hidden;
     z-index: 100;
 }
 
 .ipod-dropdown-header {
-    background: linear-gradient(180deg, #f3f4f6 0%, #cfd2d6 100%);
-    border-bottom: 1px solid #9da0a4;
-    padding: 4px 10px;
+    background-color: #3d2f22;
+    border-bottom: 2px solid #5c4734;
+    padding: 5px 10px;
     font-size: 12px;
-    font-weight: 700;
-    color: #2c2c2e;
+    font-weight: bold;
+    color: #cbb69d;
     text-align: center;
+    letter-spacing: 1px;
 }
 
 .ipod-playlist {
@@ -141,11 +152,11 @@ body {
 }
 
 .ipod-playlist li {
-    padding: 8px 12px;
+    padding: 9px 12px;
     font-size: 13px;
-    font-weight: 600;
-    color: #1c1c1e;
-    border-bottom: 1px solid #ececec;
+    font-weight: bold;
+    color: #f4e8d8;
+    border-bottom: 1px solid #3d2f22;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -157,7 +168,7 @@ body {
 }
 
 .ipod-playlist li.active {
-    background: linear-gradient(180deg, #4aa3f5 0%, #1b6bc2 100%);
+    background-color: #c8742b;
     color: #ffffff;
 }
 
@@ -321,7 +332,7 @@ canvas {
     border: 4px solid #8c5828;
     border-radius: 6px;
     box-shadow: 0 8px 20px rgba(0,0,0,0.5);
-    image-rendering: pixelated; 
+    image-rendering: pixelated;
 }
 
 .controls {
@@ -348,4 +359,133 @@ canvas {
     transform: translateY(2px);
     border-bottom-width: 2px;
     background-color: #b0621e;
+}
+
+/* ==========================================
+   ВИЗУАЛЬНАЯ НОВЕЛЛА И ВСПЛЫВАЮЩИЕ РЕАКЦИИ
+   ========================================== */
+.vn-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 13, 9, 0.88);
+    backdrop-filter: blur(4px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    z-index: 999;
+}
+
+.vn-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 350px;
+}
+
+.vn-portrait-box {
+    margin-bottom: -14px;
+    z-index: 2;
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.6));
+    animation: vnFloat 2.8s ease-in-out infinite;
+}
+
+@keyframes vnFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+
+.vn-dialog-box {
+    width: 100%;
+    background-color: #36291e;
+    border: 4px solid #c8742b;
+    border-radius: 16px;
+    padding: 22px 16px 14px 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+    position: relative;
+}
+
+.vn-name-tag {
+    position: absolute;
+    top: -15px;
+    left: 16px;
+    background-color: #c8742b;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: bold;
+    padding: 4px 12px;
+    border-radius: 8px;
+    border: 2px solid #f4e8d8;
+}
+
+.vn-text {
+    margin: 0 0 14px 0;
+    min-height: 84px;
+    font-size: 15px;
+    line-height: 1.45;
+    color: #f4e8d8;
+}
+
+.vn-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #5c4734;
+    padding-top: 10px;
+}
+
+.vn-step {
+    font-size: 13px;
+    color: #cbb69d;
+}
+
+.vn-btn {
+    background-color: #d97e2e;
+    color: #fff;
+    border: none;
+    border-bottom: 3px solid #8a4b15;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.vn-btn:active {
+    transform: translateY(2px);
+    border-bottom-width: 1px;
+}
+
+/* Всплывающее мини-окно реакций в игре */
+.game-toast {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 24px);
+    max-width: 340px;
+    background-color: #36291e;
+    border: 3px solid #e69a53;
+    border-radius: 12px;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8);
+    z-index: 500;
+    animation: toastSlideDown 0.3s ease-out;
+}
+
+@keyframes toastSlideDown {
+    from { opacity: 0; transform: translate(-50%, -20px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.toast-text {
+    font-size: 13px;
+    font-weight: bold;
+    color: #f4e8d8;
+    line-height: 1.3;
 }

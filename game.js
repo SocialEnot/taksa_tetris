@@ -6,8 +6,39 @@ context.scale(20, 20);
 // 1. НАСТРОЙКИ МУЗЫКИ И ЗВУКОВ (положи файлы в папку с игрой)
 // ==========================================
 const DEFAULT_TRACKS = [
-    { title: 'Таксячий оркестр №12', src: 'track1.mp3' },
+    { title: 'Таксячий оркестр №1', src: 'track1.mp3' },
     { title: 'Таксячий оркестр №2',     src: 'track2.mp3' }
+];
+
+// ==========================================
+// СЦЕНАРИЙ НОВОГОДНЕЙ НОВЕЛЛЫ И МАНУАЛА
+// (Эмоции: 'happy', 'wink', 'excited', 'cozy')
+// ==========================================
+const VN_DIALOGS = [
+    {
+        emotion: 'happy',
+        text: 'Гав-гав! С Новым годом! 🎄 Меня создал твой самый любящий, самый преданный фанат - твой парень, чтобы в новом году у тебя всегда было тёплое настроение!'
+    },
+    {
+        emotion: 'excited',
+        text: 'В этом тетрисе вместо скучных кубиков падают настоящие таксы! Каждая со своим окрасом и характером. Мне кажется этого тебе и не хватало, ты давно говорила что нет нормальный тетрисов.'
+    },
+    {
+        emotion: 'wink',
+        text: 'Управление супер простое: можешь нажимать кнопки внизу или просто свайпать пальцем по экрану! Тап по полю — повернуть таксу, резкий свайп вниз — мгновенно уложить её.'
+    },
+    {
+        emotion: 'cozy',
+        text: 'А ещё после нажатия «Играть» сверху появится наш уютный плеер! Там уже есть пара треков, а через синий «+» можно добавить любые песни из твоих файлов проводника. Я тебе могу показать как это сделать, но я знаю что ты у меня умничка и сама понимаешь как это делается:)'
+    },
+    {
+        emotion: 'happy',
+        text: 'Выбирай любой из трёх режимов — от спокойного «Изи бриджи» до хардкора. Все твои рекорды сохраняются отдельно!'
+    },
+    {
+        emotion: 'excited',
+        text: 'Готова попробовать уложить всех такс? Клацай поехали и знай что твой парень всегда болеет за тебя! Ну и я) Таксы тоже тебя любят и верят в тебя! ❤️'
+    }
 ];
 
 const SFX_FILES = {
@@ -215,7 +246,7 @@ document.querySelectorAll('.level-btn').forEach(btn => {
 function startGame(levelKey) {
     currentLevelKey = levelKey;
     const lvl = LEVELS[levelKey];
-    
+
     dropInterval = lvl.speed;
     currentLevelNameElement.innerText = lvl.name;
     bestScoreElement.innerText = localStorage.getItem(lvl.storageKey) || 0;
@@ -224,7 +255,8 @@ function startGame(levelKey) {
     pieceBag = new Array();
     player.score = 0;
     scoreElement.innerText = 0;
-    
+    recordCelebratedInRun = false; // <--- ВОТ ЭТУ СТРОЧКУ ДОБАВЬ СЮДА
+
     mainMenu.classList.add('hidden');
     ipodDropdown.classList.add('hidden');
     gameScreen.classList.remove('hidden');
@@ -569,8 +601,11 @@ function arenaSweep() {
         clearedAny = true;
     }
     if (clearedAny) {
-        playSfx('clear');
-    }
+           playSfx('clear');
+           if (rowCount >= 4) {
+               showGameToast('wink', 'Вау! Сразу несколько линий! Красота! 🐾');
+           }
+       }
     updateScore();
 }
 
@@ -652,11 +687,12 @@ function playerReset() {
     player.matrix = createPiece(type);
     player.pos.y = 0;
     player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
-    
+
     if (collide(arena, player)) {
         arena.forEach(row => row.fill(0));
         pieceBag = new Array();
         player.score = 0;
+        recordCelebratedInRun = false;
         updateScore();
     }
 }
@@ -665,8 +701,12 @@ function updateScore() {
     scoreElement.innerText = player.score;
     const storageKey = LEVELS[currentLevelKey].storageKey;
     const savedBest = Number(localStorage.getItem(storageKey) || 0);
-    
-    if (player.score > savedBest) {
+
+  if (player.score > savedBest) {
+    if (!recordCelebratedInRun && savedBest > 0) {
+                recordCelebratedInRun = true;
+                showGameToast('excited', 'Ура! Новый рекорд побит! Ты лучшая! ✨');
+            }
         localStorage.setItem(storageKey, player.score);
         bestScoreElement.innerText = player.score;
     }
@@ -780,6 +820,141 @@ canvas.addEventListener('touchend', event => {
 
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// ==========================================
+// 6. ЗАГРУЗКА 4 ЭМОЦИЙ ТАКСЫ И ЛОГИКА НОВЕЛЛЫ
+// ==========================================
+const narratorSprites = {};
+let narratorLoaded = false;
+
+const narratorSheet = new Image();
+narratorSheet.src = 'narrator.png';
+narratorSheet.onload = function() {
+    const hw = Math.floor(narratorSheet.width / 2);
+    const hh = Math.floor(narratorSheet.height / 2);
+
+    const quadrants = {
+        happy:   { x: 0,  y: 0 },
+        wink:    { x: hw, y: 0 },
+        excited: { x: 0,  y: hh },
+        cozy:    { x: hw, y: hh }
+    };
+
+    for (const emo in quadrants) {
+        const q = quadrants[emo];
+        const temp = document.createElement('canvas');
+        temp.width = hw;
+        temp.height = hh;
+        temp.getContext('2d').drawImage(narratorSheet, q.x, q.y, hw, hh, 0, 0, hw, hh);
+        narratorSprites[emo] = cleanAndTrimSprite(temp);
+    }
+    narratorLoaded = true;
+
+    // Если новелла сейчас открыта — перерисуем портрет как только загрузился
+    if (!vnOverlay.classList.contains('hidden')) {
+        renderVnStep();
+    }
+};
+
+const vnOverlay = document.getElementById('vn-overlay');
+const vnPortraitCanvas = document.getElementById('vn-portrait');
+const vnPortraitCtx = vnPortraitCanvas.getContext('2d');
+const vnTextEl = document.getElementById('vn-text');
+const vnStepEl = document.getElementById('vn-step-indicator');
+const vnNextBtn = document.getElementById('vn-next-btn');
+
+let vnIndex = 0;
+let typingTimer = null;
+let isTyping = false;
+
+function drawEmotionOnCanvas(targetCanvas, targetCtx, emotion) {
+    targetCtx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+    if (!narratorLoaded || !narratorSprites[emotion]) return;
+
+    const img = narratorSprites[emotion];
+    const scale = Math.min(targetCanvas.width / img.width, targetCanvas.height / img.height);
+    const dw = img.width * scale;
+    const dh = img.height * scale;
+    const dx = (targetCanvas.width - dw) / 2;
+    const dy = (targetCanvas.height - dh) / 2;
+
+    targetCtx.drawImage(img, dx, dy, dw, dh);
+}
+
+function renderVnStep() {
+    const step = VN_DIALOGS[vnIndex];
+    drawEmotionOnCanvas(vnPortraitCanvas, vnPortraitCtx, step.emotion);
+
+    vnStepEl.textContent = (vnIndex + 1) + ' / ' + VN_DIALOGS.length;
+    vnNextBtn.textContent = (vnIndex === VN_DIALOGS.length - 1) ? 'Поехали! 🐾' : 'Дальше ▶';
+
+    // Эффект печатной машинки
+    clearInterval(typingTimer);
+    vnTextEl.textContent = '';
+    let charIdx = 0;
+    isTyping = true;
+
+    typingTimer = setInterval(() => {
+        vnTextEl.textContent += step.text.charAt(charIdx);
+        charIdx++;
+        if (charIdx >= step.text.length) {
+            clearInterval(typingTimer);
+            isTyping = false;
+        }
+    }, 22);
+}
+
+function openVisualNovel() {
+    vnIndex = 0;
+    vnOverlay.classList.remove('hidden');
+    renderVnStep();
+}
+
+vnNextBtn.addEventListener('click', () => {
+    // Если текст ещё печатается — по клику сразу показываем фразу целиком
+    if (isTyping) {
+        clearInterval(typingTimer);
+        vnTextEl.textContent = VN_DIALOGS[vnIndex].text;
+        isTyping = false;
+        return;
+    }
+
+    vnIndex++;
+    if (vnIndex >= VN_DIALOGS.length) {
+        vnOverlay.classList.add('hidden');
+        localStorage.setItem('taksa_vn_seen', 'true');
+    } else {
+        renderVnStep();
+    }
+});
+
+document.getElementById('btn-open-vn').addEventListener('click', openVisualNovel);
+
+// Запускаем новеллу автоматически при самом первом открытии игры!
+if (!localStorage.getItem('taksa_vn_seen')) {
+    openVisualNovel();
+}
+
+// ==========================================
+// 7. ВСПЛЫВАЮЩИЕ РЕАКЦИИ ТАКСЫ В ИГРЕ
+// ==========================================
+const gameToast = document.getElementById('game-toast');
+const toastCanvas = document.getElementById('toast-portrait');
+const toastCtx = toastCanvas.getContext('2d');
+const toastTextEl = document.getElementById('toast-text');
+let toastTimeout = null;
+let recordCelebratedInRun = false;
+
+function showGameToast(emotion, message) {
+    drawEmotionOnCanvas(toastCanvas, toastCtx, emotion);
+    toastTextEl.textContent = message;
+    gameToast.classList.remove('hidden');
+
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+        gameToast.classList.add('hidden');
+    }, 3200);
 }
 
 update();
