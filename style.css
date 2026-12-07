@@ -489,3 +489,46 @@ canvas {
     color: #f4e8d8;
     line-height: 1.3;
 }
+
+.floating-bonus {
+    position: fixed;
+    top: 120px;
+    left: 60px;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ffd56b, #d97e2e);
+    border: 3px solid #fff3d6;
+    box-shadow: 0 0 20px rgba(255, 200, 80, 0.85), 0 6px 14px rgba(0, 0, 0, 0.6);
+    font-size: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 600;
+    touch-action: manipulation;
+    animation: bonusPulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes bonusPulse {
+    from { transform: scale(0.94); }
+    to { transform: scale(1.08); }
+}
+
+.bonus-timer-wrap {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 10px;
+    background-color: #1c1510;
+    border-top: 2px solid #8c5828;
+    z-index: 600;
+}
+
+.bonus-timer-bar {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, #ff6b35, #ffd166);
+    transition: width 0.05s linear;
+}

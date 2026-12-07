@@ -36,6 +36,10 @@ const VN_DIALOGS = [
         text: 'Выбирай любой из трёх режимов — от спокойного «Изи бриджи» до хардкора. Все твои рекорды сохраняются отдельно!'
     },
     {
+        emotion: 'cozy',
+        text: 'Так-же специально для тебя таксы добавили систему бонусов 🎁 Всё просто: видишь летящий бонусный пузырь - клацай, всего есть 4 бонуса, но не буду расскрывать всех тайн. Я - загадочная такса 👁️‍🗨️'
+    },
+    {
         emotion: 'excited',
         text: 'Готова попробовать уложить всех такс? Клацай поехали и знай что твой парень всегда болеет за тебя! Ну и я) Таксы тоже тебя любят и верят в тебя! ❤️'
     }
@@ -264,6 +268,7 @@ function startGame(levelKey) {
     playerReset();
     dropCounter = 0;
     lastTime = performance.now();
+    resetBonusState();
     isGameRunning = true;
 }
 
@@ -623,7 +628,7 @@ function rotate(matrix, dir) {
 }
 
 function playerDrop(isManual = false) {
-    if (!isGameRunning) return;
+    if (!isGameRunning || isBonusAnimating) return;
     player.pos.y++;
     if (collide(arena, player)) {
         player.pos.y--;
@@ -638,7 +643,7 @@ function playerDrop(isManual = false) {
 }
 
 function playerMove(dir) {
-    if (!isGameRunning) return;
+    if (!isGameRunning || isBonusAnimating) return;
     player.pos.x += dir;
     if (collide(arena, player)) {
         player.pos.x -= dir;
@@ -648,7 +653,7 @@ function playerMove(dir) {
 }
 
 function playerRotate(dir) {
-    if (!isGameRunning) return;
+    if (!isGameRunning || isBonusAnimating) return;
     const pos = player.pos.x;
     let offset = 1;
     rotate(player.matrix, dir);
@@ -717,14 +722,18 @@ function update(time = 0) {
     lastTime = time;
 
     if (isGameRunning) {
-        dropCounter += deltaTime;
-        if (dropCounter > dropInterval) {
-            playerDrop(false);
+        if (!isBonusAnimating) {
+            dropCounter += deltaTime;
+            if (dropCounter > dropInterval) {
+                playerDrop(false);
+            }
+            updateBonusSystem(deltaTime);
         }
         draw();
     }
     requestAnimationFrame(update);
 }
+
 
 const arena = createMatrix(12, 20);
 const player = {
@@ -955,6 +964,212 @@ function showGameToast(emotion, message) {
     toastTimeout = setTimeout(() => {
         gameToast.classList.add('hidden');
     }, 3200);
+}
+
+// ==========================================
+// 9. СИСТЕМА ЛЕТАЮЩИХ БОНУСОВ (РАЗ В 3 МИНУТЫ)
+// ==========================================
+const BONUS_SPAWN_INTERVAL = 180000; // 3 минуты в миллисекундах (для теста можешь временно поставить 10000)
+const BONUS_ACTIVE_TIME = 5000;      // 5 секунд на нажатие
+
+let bonusesEnabled = localStorage.getItem('taksa_bonuses_enabled') !== 'false';
+const btnToggleBonuses = document.getElementById('btn-toggle-bonuses');
+const floatingBonusEl = document.getElementById('floating-bonus');
+const bonusTimerWrap = document.getElementById('bonus-timer-wrap');
+const bonusTimerBar = document.getElementById('bonus-timer-bar');
+
+function updateBonusToggleUI() {
+    btnToggleBonuses.textContent = bonusesEnabled ? '🎁 Бонусы: ВКЛ' : '🎁 Бонусы: ВЫКЛ';
+}
+updateBonusToggleUI();
+
+btnToggleBonuses.addEventListener('click', () => {
+    bonusesEnabled = !bonusesEnabled;
+    localStorage.setItem('taksa_bonuses_enabled', bonusesEnabled);
+    updateBonusToggleUI();
+});
+
+let bonusSpawnCounter = 0;
+let isBonusAnimating = false;
+let isBonusActive = false;
+let bonusTimeLeft = 0;
+let currentBonusType = null;
+
+// Координаты и скорость полёта бонуса по экрану
+let bonusPos = { x: 80, y: 150, vx: 130, vy: 110 };
+
+const BONUS_TYPES = [
+    { id: 'fill_bottom', icon: '🦴' },
+    { id: 'shuffle',     icon: '🐾' },
+    { id: 'clear_top',   icon: '🎄' },
+    { id: 'points',      icon: '✨' }
+];
+
+function resetBonusState() {
+    bonusSpawnCounter = 0;
+    isBonusActive = false;
+    bonusTimeLeft = 0;
+    floatingBonusEl.classList.add('hidden');
+    bonusTimerWrap.classList.add('hidden');
+}
+
+function spawnFloatingBonus() {
+    if (!bonusesEnabled || !isGameRunning) return;
+
+    const chosen = BONUS_TYPES[Math.floor(Math.random() * BONUS_TYPES.length)];
+    currentBonusType = chosen.id;
+    floatingBonusEl.textContent = chosen.icon;
+
+    // Стартуем из случайной точки в верхней половине экрана
+    bonusPos.x = 30 + Math.random() * (window.innerWidth - 110);
+    bonusPos.y = 80 + Math.random() * 140;
+    bonusPos.vx = (Math.random() > 0.5 ? 1 : -1) * (110 + Math.random() * 50);
+    bonusPos.vy = (Math.random() > 0.5 ? 1 : -1) * (100 + Math.random() * 50);
+
+    floatingBonusEl.style.left = bonusPos.x + 'px';
+    floatingBonusEl.style.top = bonusPos.y + 'px';
+    floatingBonusEl.classList.remove('hidden');
+
+    bonusTimerBar.style.width = '100%';
+    bonusTimerWrap.classList.remove('hidden');
+
+    isBonusActive = true;
+    bonusTimeLeft = BONUS_ACTIVE_TIME;
+}
+
+function applyBonusEffect() {
+    if (!isBonusActive) return;
+    resetBonusState();
+    playSfx('clear');
+
+    if (currentBonusType === 'fill_bottom') {
+            const bottomRowIndex = arena.length - 1;
+            const emptyCols = new Array();
+
+            // Собираем координаты всех пустых клеток в самой нижней линии
+            for (let x = 0; x < arena[bottomRowIndex].length; x++) {
+                if (arena[bottomRowIndex][x] === 0) {
+                    emptyCols.push(x);
+                }
+            }
+
+            if (emptyCols.length === 0) {
+                arenaSweep();
+                showGameToast('excited', 'Бонус: нижняя линия закрыта! 🦴');
+                return;
+            }
+
+            // Ставим падение фигур на паузу на время анимации
+            isBonusAnimating = true;
+            showGameToast('excited', 'Достраиваем нижний ряд! 🦴');
+
+            let step = 0;
+            const fillTimer = setInterval(() => {
+                const colX = emptyCols[step];
+                arena[bottomRowIndex][colX] = 1 + Math.floor(Math.random() * 7);
+                playSfx('move'); // Лёгкий звук при появлении каждого кубика
+                step++;
+
+                // Когда все пустые клетки заполнены
+                if (step >= emptyCols.length) {
+                    clearInterval(fillTimer);
+
+                    // Даём 250 мс полюбоваться на собранный ряд, затем сжигаем его и возвращаем игру
+                    setTimeout(() => {
+                        arenaSweep();
+                        dropCounter = 0;
+                        isBonusAnimating = false;
+                    }, 250);
+                }
+            }, 90); // Скорость появления каждого кубика (90 мс)
+
+        if (topOccupiedRow < arena.length) {
+            for (let y = topOccupiedRow; y < arena.length; y++) {
+                for (let x = 0; x < arena[y].length; x++) {
+                    allBlocks.push(arena[y][x]);
+                }
+            }
+            // Перемешиваем массив кубиков
+            for (let i = allBlocks.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = allBlocks[i];
+                allBlocks[i] = allBlocks[j];
+                allBlocks[j] = tmp;
+            }
+            // Записываем обратно
+            let idx = 0;
+            for (let y = topOccupiedRow; y < arena.length; y++) {
+                for (let x = 0; x < arena[y].length; x++) {
+                    arena[y][x] = allBlocks[idx++];
+                }
+            }
+            arenaSweep();
+        }
+        showGameToast('wink', 'Тыгыдык! Такса перемешала все фигуры! 🐾');
+
+    } else if (currentBonusType === 'clear_top') {
+        // 3. Сгрызаем 2 самых верхних занятых ряда
+        let clearedRows = 0;
+        for (let y = 0; y < arena.length && clearedRows < 2; y++) {
+            if (arena[y].some(val => val !== 0)) {
+                arena.splice(y, 1);
+                arena.unshift(new Array(12).fill(0));
+                clearedRows++;
+            }
+        }
+        showGameToast('happy', 'Новогодний кусь! Верхние ряды очищены! 🎄');
+
+    } else if (currentBonusType === 'points') {
+        // 4. Дарим +50 бонусных очков
+        player.score += 50;
+        updateScore();
+        showGameToast('excited', 'Золотые звёздочки! +50 очков! ✨');
+    }
+}
+
+// Срабатывает мгновенно и по клику мышкой, и по касанию пальцем на iPhone
+floatingBonusEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    applyBonusEffect();
+});
+
+function updateBonusSystem(deltaTime) {
+    if (!bonusesEnabled) return;
+
+    if (!isBonusActive) {
+        bonusSpawnCounter += deltaTime;
+        if (bonusSpawnCounter >= BONUS_SPAWN_INTERVAL) {
+            bonusSpawnCounter = 0;
+            spawnFloatingBonus();
+        }
+    } else {
+        bonusTimeLeft -= deltaTime;
+        if (bonusTimeLeft <= 0) {
+            resetBonusState();
+            return;
+        }
+
+        // Обновляем ширину полоски таймера внизу экрана
+        const pct = Math.max(0, (bonusTimeLeft / BONUS_ACTIVE_TIME) * 100);
+        bonusTimerBar.style.width = pct + '%';
+
+        // Двигаем летающий бонус по экрану с отскоком от краёв
+        const dtSec = deltaTime / 1000;
+        bonusPos.x += bonusPos.vx * dtSec;
+        bonusPos.y += bonusPos.vy * dtSec;
+
+        const maxX = window.innerWidth - 68;
+        const maxY = window.innerHeight - 80;
+
+        if (bonusPos.x <= 8) { bonusPos.x = 8; bonusPos.vx = Math.abs(bonusPos.vx); }
+        if (bonusPos.x >= maxX) { bonusPos.x = maxX; bonusPos.vx = -Math.abs(bonusPos.vx); }
+        if (bonusPos.y <= 60) { bonusPos.y = 60; bonusPos.vy = Math.abs(bonusPos.vy); }
+        if (bonusPos.y >= maxY) { bonusPos.y = maxY; bonusPos.vy = -Math.abs(bonusPos.vy); }
+
+        floatingBonusEl.style.left = bonusPos.x + 'px';
+        floatingBonusEl.style.top = bonusPos.y + 'px';
+    }
 }
 
 update();

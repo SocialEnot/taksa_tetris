@@ -38,6 +38,13 @@
         <div id="toast-text" class="toast-text">Новый рекорд! Гав!</div>
     </div>
 
+    <!-- ЛЕТАЮЩИЙ БОНУС И ТАЙМЕР ВНИЗУ ЭКРАНА -->
+    <button id="floating-bonus" class="floating-bonus hidden">🎁</button>
+    <div id="bonus-timer-wrap" class="bonus-timer-wrap hidden">
+        <div id="bonus-timer-bar" class="bonus-timer-bar"></div>
+    </div>
+
+
     <div class="app-wrapper">
         <!-- СКВОЗНОЙ ПЛЕЕР -->
         <div id="ipod-player" class="ipod-bar hidden">
@@ -71,7 +78,9 @@
             <div id="menu-start-step" class="menu-step">
                 <button id="btn-play" class="menu-btn primary-btn">ИГРАТЬ</button>
                 <button id="btn-open-vn" class="menu-btn back-btn">🎄 Новогоднее послание</button>
+                <button id="btn-toggle-bonuses" class="menu-btn back-btn">🎁 Бонусы: ВКЛ</button>
             </div>
+
 
             <div id="menu-levels-step" class="menu-step hidden">
                 <h2>Выбери режим:</h2>
@@ -120,6 +129,6 @@
         </div>
     </div>
 
-    <script src="game.js?v=2"></script>
+    <script src="game.js?v=15"></script>
 </body>
 </html>
