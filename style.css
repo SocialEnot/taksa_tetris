@@ -532,3 +532,155 @@ canvas {
     background: linear-gradient(90deg, #ff6b35, #ffd166);
     transition: width 0.05s linear;
 }
+
+/* ==========================================
+   ЭКРАН ЗАГРУЗКИ (НОГИ + ПАРЯЩАЯ ТАКСА)
+   ========================================== */
+.loading-screen {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, #3b2c20 0%, #1c1510 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+    padding: 20px;
+    z-index: 2000;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+
+.loading-screen.fade-out {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.loader-scene {
+    position: relative;
+    width: 280px;
+    height: 360px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.loader-legs {
+    width: 100%;
+    height: 220px;
+    object-fit: contain;
+    border: none;
+    background: transparent;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65));
+}
+
+.loader-taksa {
+    position: absolute;
+    width: 82px;
+    height: 82px;
+    object-fit: contain;
+    top: 68%;
+    left: 50%;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    image-rendering: pixelated;
+    animation: taksaSpin 2.2s linear infinite;
+}
+
+@keyframes taksaSpin {
+    0% {
+        transform: translate(-50%, -50%) rotate(0deg);
+        filter: drop-shadow(0 0 14px rgba(255, 214, 102, 0.85));
+    }
+    50% {
+        transform: translate(-50%, -50%) rotate(-180deg);
+        filter: drop-shadow(0 0 24px rgba(255, 224, 130, 1));
+    }
+    100% {
+        transform: translate(-50%, -50%) rotate(-360deg);
+        filter: drop-shadow(0 0 14px rgba(255, 214, 102, 0.85));
+    }
+}
+
+.loader-progress-box {
+    width: 100%;
+    max-width: 270px;
+    text-align: center;
+}
+
+.loader-status {
+    font-size: 14px;
+    font-weight: bold;
+    color: #e69a53;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+}
+
+.loader-bar-bg {
+    width: 100%;
+    height: 12px;
+    background-color: #2b2118;
+    border: 2px solid #8c5828;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.loader-bar-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #c8742b, #ffd166);
+    transition: width 0.2s ease-out;
+}
+
+.tap-start-screen {
+    position: fixed;
+    inset: 0;
+    background-color: #0d0a08;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    z-index: 3000;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.tap-start-screen.fade-out {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.tap-start-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+    animation: tapPulse 2s ease-in-out infinite;
+}
+
+.tap-paw {
+    font-size: 36px;
+    filter: drop-shadow(0 0 12px rgba(230, 154, 83, 0.7));
+}
+
+.tap-text {
+    margin: 0;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 18px;
+    font-weight: bold;
+    color: #f4e8d8;
+    letter-spacing: 1.5px;
+    line-height: 1.5;
+    text-shadow: 0 0 14px rgba(230, 154, 83, 0.6);
+}
+
+@keyframes tapPulse {
+    0%, 100% { opacity: 0.45; transform: scale(0.98); }
+    50% { opacity: 1; transform: scale(1.02); }
+}

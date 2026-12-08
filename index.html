@@ -15,6 +15,26 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- СТАРТОВЫЙ ЭКРАН РАЗБЛОКИРОВКИ ЗВУКА -->
+    <div id="tap-start-screen" class="tap-start-screen">
+        <div class="tap-start-content">
+            <div class="tap-paw">🐾</div>
+            <p class="tap-text">Коснись экрана, чтобы продолжить...</p>
+        </div>
+    </div>
+
+    <div id="loading-screen" class="loading-screen">
+        <div class="loader-scene">
+            <canvas id="loader-legs" class="loader-legs"></canvas>
+            <canvas id="loader-taksa" class="loader-taksa"></canvas>
+        </div>
+        <div class="loader-progress-box">
+            <div id="loader-status" class="loader-status">Будим таксу... 0%</div>
+            <div class="loader-bar-bg">
+                <div id="loader-bar-fill" class="loader-bar-fill"></div>
+            </div>
+        </div>
+    </div>
     <!-- ОВЕРЛЕЙ ВИЗУАЛЬНОЙ НОВЕЛЛЫ (первый запуск / мануал) -->
     <div id="vn-overlay" class="vn-overlay hidden">
         <div class="vn-container">

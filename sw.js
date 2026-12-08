@@ -1,4 +1,4 @@
-const CACHE_NAME = 'taksa-tetris-v2';
+const CACHE_NAME = 'taksa-tetris-final-v52';
 const ASSETS = [
     './',
     './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
     './game.js',
     './taksy.png',
     './narrator.png',
+    './loader.png',
     './icon.png',
     './move.mp3',
     './rotate.mp3',

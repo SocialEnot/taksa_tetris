@@ -6,8 +6,8 @@ context.scale(20, 20);
 // 1. НАСТРОЙКИ МУЗЫКИ И ЗВУКОВ (положи файлы в папку с игрой)
 // ==========================================
 const DEFAULT_TRACKS = [
-    { title: 'Таксячий оркестр №1', src: 'track1.mp3' },
-    { title: 'Таксячий оркестр №2',     src: 'track2.mp3' }
+    { title: 'Васёк-трекс', src: 'track1.mp3?v=2' },
+    { title: 'Таксячий оркестр попиздейло',     src: 'track2.mp3' }
 ];
 
 // ==========================================
@@ -940,11 +940,6 @@ vnNextBtn.addEventListener('click', () => {
 
 document.getElementById('btn-open-vn').addEventListener('click', openVisualNovel);
 
-// Запускаем новеллу автоматически при самом первом открытии игры!
-if (!localStorage.getItem('taksa_vn_seen')) {
-    openVisualNovel();
-}
-
 // ==========================================
 // 7. ВСПЛЫВАЮЩИЕ РЕАКЦИИ ТАКСЫ В ИГРЕ
 // ==========================================
@@ -1171,5 +1166,114 @@ function updateBonusSystem(deltaTime) {
         floatingBonusEl.style.top = bonusPos.y + 'px';
     }
 }
+
+// ==========================================
+// 10. ПРЕЛОАДЕР (НОГИ + ПАРЯЩАЯ ТАКСА И ОЖИДАНИЕ РЕСУРСОВ)
+// ==========================================
+const loadingScreen = document.getElementById('loading-screen');
+const loaderLegsCanvas = document.getElementById('loader-legs');
+const loaderTaksaCanvas = document.getElementById('loader-taksa');
+const loaderStatusEl = document.getElementById('loader-status');
+const loaderBarFill = document.getElementById('loader-bar-fill');
+
+const loaderSheet = new Image();
+loaderSheet.src = 'loader.png';
+loaderSheet.onload = function() {
+    const sw = loaderSheet.width;
+    const sh = loaderSheet.height;
+    const splitX = Math.floor(sw * 0.62);
+
+    // 1. Ноги
+    const legsTemp = document.createElement('canvas');
+    legsTemp.width = splitX;
+    legsTemp.height = sh;
+    legsTemp.getContext('2d').drawImage(loaderSheet, 0, 0, splitX, sh, 0, 0, splitX, sh);
+    const legsClean = cleanAndTrimSprite(legsTemp);
+
+    loaderLegsCanvas.width = legsClean.width;
+    loaderLegsCanvas.height = legsClean.height;
+    loaderLegsCanvas.getContext('2d').drawImage(legsClean, 0, 0);
+
+    // 2. Спящая такса
+    const taksaTemp = document.createElement('canvas');
+    taksaTemp.width = sw - splitX;
+    taksaTemp.height = sh;
+    taksaTemp.getContext('2d').drawImage(loaderSheet, splitX, 0, sw - splitX, sh, 0, 0, sw - splitX, sh);
+    const taksaClean = cleanAndTrimSprite(taksaTemp);
+
+    loaderTaksaCanvas.width = taksaClean.width;
+    loaderTaksaCanvas.height = taksaClean.height;
+    loaderTaksaCanvas.getContext('2d').drawImage(taksaClean, 0, 0);
+};
+
+function runPreloader() {
+    const startTime = Date.now();
+    const minDisplayTime = 4500;
+
+    const filesToPreload = new Array(
+        'loader.png',
+        'taksy.png',
+        'narrator.png',
+        'icon.png',
+        'move.mp3',
+        'rotate.mp3',
+        'down.mp3',
+        'drop.mp3',
+        'clear.mp3'
+    );
+
+    let filesDone = 0;
+    const totalCount = filesToPreload.length;
+
+    filesToPreload.forEach(url => {
+        fetch(url)
+            .then(() => { filesDone++; })
+            .catch(() => { filesDone++; });
+    });
+
+    const progressTimer = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const timePct = Math.min(100, Math.round((elapsed / minDisplayTime) * 100));
+        const filesPct = Math.round((filesDone / totalCount) * 100);
+
+        const displayPct = Math.min(timePct, filesPct);
+
+        loaderBarFill.style.width = displayPct + '%';
+        loaderStatusEl.textContent = 'Готовим такс к Новому году... ' + displayPct + '%';
+
+        if (displayPct >= 100) {
+            clearInterval(progressTimer);
+            setTimeout(() => {
+                loadingScreen.classList.add('fade-out');
+                if (!localStorage.getItem('taksa_vn_seen')) {
+                    openVisualNovel();
+                }
+            }, 300);
+        }
+    }, 50);
+}
+
+const tapStartScreen = document.getElementById('tap-start-screen');
+let hasTappedToStart = false;
+
+tapStartScreen.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (hasTappedToStart) return;
+    hasTappedToStart = true;
+
+    // 1. Разблокируем аудиодвижок iPhone
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+
+    // 2. Сразу запускаем песню №1!
+    if (playlist.length > 0) {
+        loadAndPlayTrack(0);
+    }
+
+    // 3. Плавно убираем чёрный экран и запускаем загрузку с ногами и таксой
+    tapStartScreen.classList.add('fade-out');
+    runPreloader();
+});
 
 update();
