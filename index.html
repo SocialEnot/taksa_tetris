@@ -58,6 +58,17 @@
         <div id="toast-text" class="toast-text">Новый рекорд! Гав!</div>
     </div>
 
+    <!-- ЭКРАН ПРОИГРЫША (GAME OVER ИЗ ТАКС) -->
+    <!-- ЭКРАН ПРОИГРЫША (GAME OVER ИЗ ТАКС) -->
+    <div id="gameover-overlay" class="gameover-overlay hidden">
+        <div class="gameover-box">
+            <canvas id="gameover-canvas" class="gameover-banner"></canvas>
+            <p class="gameover-stats">Ты наклацала такс на <b id="gameover-score-text">0 очков</b>!</p>
+            <button id="btn-gameover-menu" class="menu-btn primary-btn">В меню</button>
+        </div>
+    </div>
+
+
     <!-- ЛЕТАЮЩИЙ БОНУС И ТАЙМЕР ВНИЗУ ЭКРАНА -->
     <button id="floating-bonus" class="floating-bonus hidden">🎁</button>
     <div id="bonus-timer-wrap" class="bonus-timer-wrap hidden">

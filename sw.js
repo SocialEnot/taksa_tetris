@@ -7,6 +7,7 @@ const ASSETS = [
     './taksy.png',
     './narrator.png',
     './loader.png',
+    './gameover.png',
     './icon.png',
     './move.mp3',
     './rotate.mp3',
@@ -14,7 +15,11 @@ const ASSETS = [
     './drop.mp3',
     './clear.mp3',
     './track1.mp3',
-    './track2.mp3'
+    './track2.mp3',
+    './track3.mp3',
+    './track4.mp3',
+    './track5.mp3',
+    './track6.mp3'
 ];
 
 self.addEventListener('install', event => {

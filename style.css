@@ -684,3 +684,73 @@ canvas {
     0%, 100% { opacity: 0.45; transform: scale(0.98); }
     50% { opacity: 1; transform: scale(1.02); }
 }
+
+/* ==========================================
+   ЭКРАН ПРОИГРЫША (GAME OVER ИЗ ТАКС)
+   ========================================== */
+.gameover-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 13, 9, 0.88);
+    backdrop-filter: blur(4px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    z-index: 1500;
+    animation: fadeInOver 0.3s ease-out;
+}
+
+@keyframes fadeInOver {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.gameover-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    max-width: 340px;
+    background-color: #36291e;
+    border: 4px solid #c8742b;
+    border-radius: 18px;
+    padding: 22px 18px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.8);
+    gap: 10px;
+}
+
+.gameover-banner {
+    width: 100%;
+    max-width: 280px;
+    height: auto;
+    object-fit: contain;
+    image-rendering: pixelated;
+    margin-bottom: 4px;
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.65));
+}
+
+.gameover-stats {
+    margin: 4px 0 0 0;
+    font-size: 18px;
+    font-weight: bold;
+    color: #f4e8d8;
+}
+
+.gameover-stats b {
+    color: #ffd166;
+    font-size: 21px;
+}
+
+.gameover-score {
+    margin: 0 0 10px 0;
+    font-size: 15px;
+    color: #cbb69d;
+}
+
+#btn-gameover-menu {
+    width: 100%;
+    padding: 14px;
+    font-size: 18px;
+}

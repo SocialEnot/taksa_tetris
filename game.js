@@ -7,7 +7,11 @@ context.scale(20, 20);
 // ==========================================
 const DEFAULT_TRACKS = [
     { title: 'Васёк-трекс', src: 'track1.mp3?v=2' },
-    { title: 'Таксячий оркестр попиздейло',     src: 'track2.mp3' }
+    { title: 'Таксячий оркестр попиздейло',     src: 'track2.mp3' },
+    { title: 'Музыка крутастости 1',     src: 'track3.mp3' },
+    { title: 'Музыка крутастости 2',     src: 'track4.mp3' },
+    { title: 'Музыка крутастости 3',     src: 'track5.mp3' },
+    { title: 'Музыка крутастости 4',     src: 'track6.mp3' },
 ];
 
 // ==========================================
@@ -248,6 +252,7 @@ document.querySelectorAll('.level-btn').forEach(btn => {
 });
 
 function startGame(levelKey) {
+    document.getElementById('gameover-overlay').classList.add('hidden');
     currentLevelKey = levelKey;
     const lvl = LEVELS[levelKey];
 
@@ -694,11 +699,12 @@ function playerReset() {
     player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
 
     if (collide(arena, player)) {
-        arena.forEach(row => row.fill(0));
-        pieceBag = new Array();
-        player.score = 0;
-        recordCelebratedInRun = false;
-        updateScore();
+        isGameRunning = false;
+        resetBonusState();
+        playSfx('drop');
+
+        document.getElementById('gameover-score-text').textContent = formatPointsCount(player.score);
+        document.getElementById('gameover-overlay').classList.remove('hidden');
     }
 }
 
@@ -1275,5 +1281,42 @@ tapStartScreen.addEventListener('pointerdown', (e) => {
     tapStartScreen.classList.add('fade-out');
     runPreloader();
 });
+
+// ==========================================
+// 11. ЭКРАН GAME OVER (ОЧИСТКА ФОНА И СКЛОНЕНИЕ ОЧКОВ)
+// ==========================================
+const gameoverCanvas = document.getElementById('gameover-canvas');
+const gameoverSheet = new Image();
+gameoverSheet.src = 'gameover.png';
+gameoverSheet.onload = function() {
+    const temp = document.createElement('canvas');
+    temp.width = gameoverSheet.width;
+    temp.height = gameoverSheet.height;
+    temp.getContext('2d').drawImage(gameoverSheet, 0, 0);
+
+    const cleanBanner = cleanAndTrimSprite(temp);
+    gameoverCanvas.width = cleanBanner.width;
+    gameoverCanvas.height = cleanBanner.height;
+    gameoverCanvas.getContext('2d').drawImage(cleanBanner, 0, 0);
+};
+
+// Правильное склонение: 1 очко, 2 очка, 5 очков
+function formatPointsCount(n) {
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return n + ' очко';
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return n + ' очка';
+    return n + ' очков';
+}
+
+document.getElementById('btn-gameover-menu').addEventListener('click', () => {
+    document.getElementById('gameover-overlay').classList.add('hidden');
+    gameScreen.classList.add('hidden');
+    mainMenu.classList.remove('hidden');
+    menuLevelsStep.classList.remove('hidden');
+    menuStartStep.classList.add('hidden');
+    refreshMenuBestScores();
+});
+
 
 update();
