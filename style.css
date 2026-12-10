@@ -754,3 +754,39 @@ canvas {
     padding: 14px;
     font-size: 18px;
 }
+
+/* ==========================================
+   ОКНО ПАУЗЫ
+   ========================================== */
+.pause-title {
+    margin: 0;
+    font-size: 24px;
+    color: #e69a53;
+    letter-spacing: 2px;
+}
+
+.pause-subtitle {
+    margin: 2px 0 12px 0;
+    font-size: 14px;
+    color: #cbb69d;
+}
+
+#btn-resume,
+#btn-confirm-menu {
+    width: 100%;
+    padding: 14px;
+    font-size: 17px;
+}
+
+/* ==========================================
+   НОВОГОДНИЙ СНЕГОПАД НА ФОНЕ
+   ========================================== */
+.snow-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 10;
+}

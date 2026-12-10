@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <canvas id="snow-canvas" style="position: fixed; inset: 0; width: 100vw; height: 100vh; background: transparent !important; border: none !important; box-shadow: none !important; pointer-events: none; z-index: 1;"></canvas>
     <!-- СТАРТОВЫЙ ЭКРАН РАЗБЛОКИРОВКИ ЗВУКА -->
     <div id="tap-start-screen" class="tap-start-screen">
         <div class="tap-start-content">
@@ -68,6 +69,16 @@
         </div>
     </div>
 
+    <!-- ОКНО ПАУЗЫ -->
+    <div id="pause-overlay" class="gameover-overlay hidden">
+        <div class="gameover-box">
+            <h2 class="pause-title">ПАУЗА ⏸</h2>
+            <p class="pause-subtitle">Таксы отдыхают и ждут тебя 🐾</p>
+            <button id="btn-resume" class="menu-btn primary-btn">Продолжить</button>
+            <button id="btn-confirm-menu" class="menu-btn back-btn">Выйти в меню</button>
+           </div>
+       </div>
+
 
     <!-- ЛЕТАЮЩИЙ БОНУС И ТАЙМЕР ВНИЗУ ЭКРАНА -->
     <button id="floating-bonus" class="floating-bonus hidden">🎁</button>
@@ -90,9 +101,11 @@
                     <button id="ipod-prev" class="ipod-btn">⏮</button>
                     <button id="ipod-play-pause" class="ipod-btn">▶</button>
                     <button id="ipod-next" class="ipod-btn">⏭</button>
+                    <button id="ipod-bg-toggle" class="ipod-btn" title="Останавливать музыку при сворачивании">📵</button>
                     <label for="ipod-file-input" class="ipod-btn ipod-add-btn" title="Добавить из Файлов iPhone">+</label>
                     <input type="file" id="ipod-file-input" accept="audio/*" multiple class="hidden">
                 </div>
+
             </div>
 
             <div id="ipod-dropdown" class="ipod-dropdown hidden">

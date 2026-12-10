@@ -12,7 +12,11 @@ const DEFAULT_TRACKS = [
     { title: 'Музыка крутастости 2',     src: 'track4.mp3' },
     { title: 'Музыка крутастости 3',     src: 'track5.mp3' },
     { title: 'Музыка крутастости 4',     src: 'track6.mp3' },
+    { title: 'Песня меню',     src: 'track7.mp3' }
 ];
+
+const NEW_YEAR_SONG_NUMBER = 7;
+const NEW_YEAR_TRACK_INDEX = NEW_YEAR_SONG_NUMBER - 1;
 
 // ==========================================
 // СЦЕНАРИЙ НОВОГОДНЕЙ НОВЕЛЛЫ И МАНУАЛА
@@ -100,6 +104,20 @@ const ipodArrow = document.getElementById('ipod-arrow');
 let playlist = [...DEFAULT_TRACKS];
 let currentTrackIndex = 0;
 let isPlayingMusic = false;
+let pauseMusicOnHide = localStorage.getItem('taksa_pause_on_hide') !== 'false';
+const ipodBgToggleBtn = document.getElementById('ipod-bg-toggle');
+
+function updateBgMusicToggleUI() {
+    ipodBgToggleBtn.textContent = pauseMusicOnHide ? '📵' : '🎧';
+    ipodBgToggleBtn.style.opacity = pauseMusicOnHide ? '1' : '0.85';
+}
+updateBgMusicToggleUI();
+
+ipodBgToggleBtn.addEventListener('click', () => {
+    pauseMusicOnHide = !pauseMusicOnHide;
+    localStorage.setItem('taksa_pause_on_hide', pauseMusicOnHide);
+    updateBgMusicToggleUI();
+});
 const bgMusic = new Audio();
 
 function renderPlaylist() {
@@ -231,14 +249,89 @@ document.getElementById('btn-back-menu').addEventListener('click', () => {
     ipodDropdown.classList.add('hidden');
 });
 
-document.getElementById('btn-to-menu').addEventListener('click', () => {
+const pauseOverlay = document.getElementById('pause-overlay');
+let wasMusicPlayingBeforePause = false;
+
+function pauseGame() {
+    if (!isGameRunning) return;
     isGameRunning = false;
+    ipodDropdown.classList.add('hidden');
+    pauseOverlay.classList.remove('hidden');
+
+    // Ставим музыку на паузу, если она сейчас играла
+    if (isPlayingMusic) {
+        wasMusicPlayingBeforePause = true;
+        bgMusic.pause();
+        isPlayingMusic = false;
+        ipodPlayPauseBtn.textContent = '▶';
+    } else {
+        wasMusicPlayingBeforePause = false;
+    }
+}
+
+// Нажатие «☰ Меню» во время игры -> ставим на паузу
+document.getElementById('btn-to-menu').addEventListener('click', pauseGame);
+
+// Кнопка «Продолжить» -> закрываем паузу и возвращаем музыку, если она играла
+document.getElementById('btn-resume').addEventListener('click', () => {
+    pauseOverlay.classList.add('hidden');
+    lastTime = performance.now();
+    isGameRunning = true;
+
+    if (wasMusicPlayingBeforePause && bgMusic.src) {
+        bgMusic.play().then(() => {
+            isPlayingMusic = true;
+            ipodPlayPauseBtn.textContent = '⏸';
+        }).catch(() => {});
+    }
+});
+
+// Кнопка «Выйти в меню» -> сбрасываем бонус и выходим в меню
+document.getElementById('btn-confirm-menu').addEventListener('click', () => {
+    pauseOverlay.classList.add('hidden');
+    isGameRunning = false;
+    wasMusicPlayingBeforePause = false;
+    resetBonusState();
     gameScreen.classList.add('hidden');
     mainMenu.classList.remove('hidden');
     menuLevelsStep.classList.remove('hidden');
     menuStartStep.classList.add('hidden');
     refreshMenuBestScores();
 });
+
+// Автопауза при сворачивании веб-приложения, блокировке экрана или переключении вкладки на iPhone
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        if (isGameRunning) {
+            pauseGame();
+        } else if (pauseMusicOnHide && isPlayingMusic) {
+            bgMusic.pause();
+            isPlayingMusic = false;
+            ipodPlayPauseBtn.textContent = '▶';
+        }
+    }
+});
+
+
+// Кнопка «Продолжить» -> закрываем паузу и продолжаем с того же места
+document.getElementById('btn-resume').addEventListener('click', () => {
+    pauseOverlay.classList.add('hidden');
+    lastTime = performance.now(); // Сбрасываем таймер кадра, чтобы фигура не прыгнула вниз
+    isGameRunning = true;
+});
+
+// Кнопка «Выйти в меню» -> сбрасываем бонус и выходим к выбору сложности
+document.getElementById('btn-confirm-menu').addEventListener('click', () => {
+    pauseOverlay.classList.add('hidden');
+    isGameRunning = false;
+    resetBonusState();
+    gameScreen.classList.add('hidden');
+    mainMenu.classList.remove('hidden');
+    menuLevelsStep.classList.remove('hidden');
+    menuStartStep.classList.add('hidden');
+    refreshMenuBestScores();
+});
+
 
 document.getElementById('btn-sfx-toggle').addEventListener('click', (e) => {
     sfxEnabled = !sfxEnabled;
@@ -939,9 +1032,16 @@ vnNextBtn.addEventListener('click', () => {
     if (vnIndex >= VN_DIALOGS.length) {
         vnOverlay.classList.add('hidden');
         localStorage.setItem('taksa_vn_seen', 'true');
+
+        // После поздравления включаем новогоднюю песню по её номеру
+        if (playlist[NEW_YEAR_TRACK_INDEX]) {
+            loadAndPlayTrack(NEW_YEAR_TRACK_INDEX);
+        }
     } else {
         renderVnStep();
     }
+
+
 });
 
 document.getElementById('btn-open-vn').addEventListener('click', openVisualNovel);
@@ -1267,20 +1367,25 @@ tapStartScreen.addEventListener('pointerdown', (e) => {
     if (hasTappedToStart) return;
     hasTappedToStart = true;
 
-    // 1. Разблокируем аудиодвижок iPhone
     if (audioCtx.state === 'suspended') {
         audioCtx.resume();
     }
 
-    // 2. Сразу запускаем песню №1!
     if (playlist.length > 0) {
-        loadAndPlayTrack(0);
+        if (!localStorage.getItem('taksa_vn_seen')) {
+            // Карточки ещё не просмотрены -> играет поздравление (песня №1)
+            loadAndPlayTrack(0);
+        } else {
+            // Карточки просмотрены -> играет новогодняя песня по заданному номеру
+            loadAndPlayTrack(playlist[NEW_YEAR_TRACK_INDEX] ? NEW_YEAR_TRACK_INDEX : 0);
+        }
     }
 
-    // 3. Плавно убираем чёрный экран и запускаем загрузку с ногами и таксой
     tapStartScreen.classList.add('fade-out');
     runPreloader();
 });
+
+
 
 // ==========================================
 // 11. ЭКРАН GAME OVER (ОЧИСТКА ФОНА И СКЛОНЕНИЕ ОЧКОВ)
@@ -1317,6 +1422,62 @@ document.getElementById('btn-gameover-menu').addEventListener('click', () => {
     menuStartStep.classList.add('hidden');
     refreshMenuBestScores();
 });
+
+// ==========================================
+// 12. ПИКСЕЛЬНЫЙ СНЕГОПАД В МЕНЮ
+// ==========================================
+const snowCanvas = document.getElementById('snow-canvas');
+const snowCtx = snowCanvas.getContext('2d');
+
+const snowflakes = new Array();
+const SNOW_COUNT = 35;
+
+function initSnow() {
+    snowCanvas.width = window.innerWidth;
+    snowCanvas.height = window.innerHeight;
+    snowflakes.length = 0;
+
+    for (let i = 0; i < SNOW_COUNT; i++) {
+        snowflakes.push({
+            x: Math.random() * snowCanvas.width,
+            y: Math.random() * snowCanvas.height,
+            size: Math.random() > 0.5 ? 3 : 2,
+            speedY: 0.5 + Math.random() * 0.8,
+            driftX: (Math.random() - 0.5) * 0.4,
+            phase: Math.random() * Math.PI * 2
+        });
+    }
+}
+
+window.addEventListener('resize', initSnow);
+
+function animateSnow() {
+    snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+
+    // Снег идёт в главном меню и при выборе уровня (отключается только во время самой игры)
+    if (!mainMenu.classList.contains('hidden')) {
+        snowCtx.fillStyle = 'rgba(255, 248, 235, 0.65)';
+
+        snowflakes.forEach(flake => {
+            flake.y += flake.speedY;
+            flake.phase += 0.02;
+            flake.x += flake.driftX + Math.sin(flake.phase) * 0.3;
+
+            if (flake.y > snowCanvas.height) {
+                flake.y = -4;
+                flake.x = Math.random() * snowCanvas.width;
+            }
+            if (flake.x > snowCanvas.width) flake.x = 0;
+            if (flake.x < 0) flake.x = snowCanvas.width;
+
+            snowCtx.fillRect(Math.round(flake.x), Math.round(flake.y), flake.size, flake.size);
+        });
+    }
+    requestAnimationFrame(animateSnow);
+}
+
+initSnow();
+animateSnow();
 
 
 update();

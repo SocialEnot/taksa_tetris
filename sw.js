@@ -1,4 +1,4 @@
-const CACHE_NAME = 'taksa-tetris-final-v52';
+const CACHE_NAME = 'taksa-tetris-final-v523';
 const ASSETS = [
     './',
     './index.html',
@@ -19,7 +19,8 @@ const ASSETS = [
     './track3.mp3',
     './track4.mp3',
     './track5.mp3',
-    './track6.mp3'
+    './track6.mp3',
+    './track7.mp3'
 ];
 
 self.addEventListener('install', event => {
